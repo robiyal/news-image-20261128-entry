@@ -1,7 +1,3 @@
-// Render broadsheet.html to a square 1024x1024 entry.png with Playwright
-// and the local Chromium build. Deterministic on purpose: file:// only
-// (no network), system fonts only, fixed viewport, no animations, no
-// random input — two runs must produce byte-identical PNGs.
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -21,14 +17,10 @@ const browser = await chromium.launch({
 const page = await browser.newPage({ viewport: { width: SIDE, height: SIDE } });
 await page.goto('file://' + htmlPath, { waitUntil: 'load' });
 await page.waitForTimeout(400);
-// Guard against overflow: the page must fit the square exactly.
-const overflow = await page.evaluate(() => ({
-  scrollW: document.documentElement.scrollWidth,
-  scrollH: document.documentElement.scrollHeight,
-}));
-if (overflow.scrollW > SIDE || overflow.scrollH > SIDE) {
-  throw new Error(`page overflows the ${SIDE}x${SIDE} canvas: ${overflow.scrollW}x${overflow.scrollH}`);
+const dims = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight]);
+if (dims[0] > SIDE || dims[1] > SIDE) {
+  throw new Error(`Halaman meluap dari kanvas ${SIDE}x${SIDE}: ${dims[0]}x${dims[1]}`);
 }
 await page.screenshot({ path: outPath });
 await browser.close();
-console.log('wrote', outPath);
+console.log('Ditulis: ' + outPath);
